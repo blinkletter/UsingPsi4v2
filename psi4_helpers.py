@@ -420,10 +420,11 @@ def show_scan(xyz_text, labels=None, interactive=True, interval=300, start=0,
                                          metadata={})
 
 
-def show_mode(mol, vectors, interactive=True, amplitude=1.0, ax=None, **view):
+def show_mode(mol, vectors, interactive=True, amplitude=1.0, both_ways=True, ax=None, **view):
     """A normal mode: py3Dmol vibration, or a static picture with displacement arrows.
 
     vectors: (natom, 3) displacement of each atom for this mode.
+    both_ways: show the motion on both sides of the starting geometry (-A to +A).
     """
     symbols, xyz = _molecule_atoms(mol)
     vectors = np.asarray(vectors).reshape(-1, 3)
@@ -432,7 +433,8 @@ def show_mode(mol, vectors, interactive=True, amplitude=1.0, ax=None, **view):
         for s, (x, y, z), (dx, dy, dz) in zip(symbols, xyz, vectors):
             lines.append(f"{s} {x:.6f} {y:.6f} {z:.6f} {dx:.6f} {dy:.6f} {dz:.6f}")
         v = py3Dmol.view(width=300, height=250)
-        v.addModel("\n".join(lines), "xyz", {"vibrate": {"frames": 10, "amplitude": amplitude}})
+        v.addModel("\n".join(lines), "xyz")
+        v.vibrate(10, amplitude, both_ways)        # both_ways: frames run from -A to +A
         v.setStyle({"stick": {"radius": 0.05}, "sphere": {"scale": 0.15}})     # thinner bonds (default is 0.25)
 #        v.setStyle({"stick": {}, "sphere": {"scale": 0.25}})
 #        v.setViewStyle({"style": "outline", "color": "black", "width": 0.03}) # set outline
@@ -445,17 +447,20 @@ def show_mode(mol, vectors, interactive=True, amplitude=1.0, ax=None, **view):
     _draw_atoms(ax, symbols, xyz, scale=0.6)
     arrows = vectors / np.abs(vectors).max() * 0.6 * amplitude       # longest arrow 0.6 Å
     ax.quiver(*xyz.T, *arrows.T, color="black", linewidth=1.2, arrow_length_ratio=0.3)
-    _finish_axes(ax, np.vstack([xyz, xyz + arrows]), pad=0.6, **view)
+    if both_ways:
+        ax.quiver(*xyz.T, *(-arrows).T, color="black", linewidth=1.2, arrow_length_ratio=0.3)
+    _finish_axes(ax, np.vstack([xyz, xyz + arrows, xyz - arrows]), pad=0.6, **view)
     if created:
         plt.show()
 
 
-def show_vibration(wfn, mode=0, interactive=True, amplitude=1.0, **view):
+def show_vibration(wfn, mode=0, interactive=True, amplitude=1.0, both_ways=True, **view):
     """Normal mode number `mode` (0 = lowest frequency) of a psi4.frequency wavefunction."""
     vib = wfn.frequency_analysis
     is_vib = np.array([t == "V" for t in vib["TRV"].data])          # skip translations/rotations
     vectors = vib["x"].data[:, is_vib][:, mode].reshape(-1, 3)
-    show_mode(wfn.molecule(), vectors, interactive=interactive, amplitude=amplitude, **view)
+    show_mode(wfn.molecule(), vectors, interactive=interactive, amplitude=amplitude,
+              both_ways=both_ways, **view)
 
 
 def bond_length(mol, i, j):
