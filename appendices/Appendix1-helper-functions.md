@@ -16,16 +16,24 @@ You do not need to understand this code to use the notebooks. But it is ordinary
 |---|---|---|
 | `ph.bond_length(mol, i, j)` | Distance between atoms `i` and `j` (Å) | *Structure*, *Optimization*, *Level of Effort*, *Bending Scan*, *Hydrogen Bonding* |
 | `ph.bond_angle(mol, i, j, k)` | Angle `i`–`j`–`k` (degrees), `j` in the middle | *Structure*, *Optimization*, *Level of Effort*, *Hydrogen Bonding* |
+| `ph.dihedral(mol, i, j, k, l)` | Torsion angle `i`–`j`–`k`–`l` (degrees), looking down the `j`–`k` bond | *Ethane*, *Butane*, *Hunting for a Transition State* |
 | `ph.plot_history(history, title)` | Energy at each step of an optimization | *Optimization* |
+| `ph.history_to_xyz(mol, history)` | The steps of an optimization as a multi-frame $xyz$ string | *Optimizing Structure* |
 | `ph.search_file(filename, text)` | Print the lines of a file that contain `text` | *Structure*, *Thermochemistry* |
 | `ph.show_molecule(mol)` | Ball-and-stick model | *Structure*, *Hydrogen Bonding* |
 | `ph.show_frames(xyz_text)` | Several structures: an animation, or a strip of pictures | *Optimization*, *Bending Scan* |
+| `ph.scan_to_xyz(structures)` | A series of structures (a scan) as one multi-frame $xyz$ string, lined up on the first | *Plotting the Results*, *Hunting for a Transition State* |
+| `ph.show_scan(xyz_text)` | Several structures with a slider and a Play button | *Plotting the Results*, *Hunting for a Transition State* |
 | `ph.show_mode(mol, vectors)` | A vibration: an animation, or arrows on the atoms | *Vibrations* |
+| `ph.show_vibration(wfn, mode)` | One vibration straight from a `psi4.frequency()` wavefunction | *Hunting for a Transition State*, *Diels–Alder*, *Solvent*, *Microsolvation* |
 | `ph.show_orbital(cube_path)` | One orbital from a cube file | *Hydrogen Bonding* |
 | `ph.show_orbitals(cube_paths)` | Several orbitals side by side | *Molecular Orbitals* |
 | `ph.show_density(cube_path)` | Electron density surface, optionally coloured by the ESP | *Surfaces* |
+| `ph.new_output(filename)` | Start a new *Psi4* output file, cleanly | *Butadiene Rotation Scan*, *Hunting for a Transition State*, *Solvent*, *Microsolvation* |
+| `ph.c1_copy(mol)` | A copy of a molecule with symmetry and reorientation turned off | *Solvent*, *Microsolvation* |
+| `ph.read_irc(filename)` | Read an IRC trajectory file into a list of frames | *Diels–Alder*, *Solvent*, *Microsolvation* |
 
-Atoms are numbered from 0, as everywhere in *Python*: in water built as `O`, `H`, `H`, the oxygen is atom 0.
+Atoms are numbered **from 1**, as in a *Psi4* output file: in water built as `O`, `H`, `H`, the oxygen is atom 1. (The helpers subtract 1 themselves, because *Python* counts from 0.) The two exceptions are counters, not atoms: `show_vibration(mode=0)` is the lowest-frequency vibration, and `show_scan(start=0)` is the first frame.
 
 ## 1. Loading the File
 
@@ -57,19 +65,22 @@ The top of the file imports the libraries it needs and sets up two small tables:
 
 `bond_length()` takes the coordinates from the molecule, converts them to ångström and returns the length of the vector between two atoms. `bond_angle()` uses the **dot product** of the two bond vectors, $\cos\theta = \dfrac{\mathbf{a}\cdot\mathbf{b}}{|\mathbf{a}|\,|\mathbf{b}|}$. The angle does not depend on units, so no conversion is needed.
 
+`dihedral()` measures a **torsion angle**, the quantity we scan in the conformation chapters. It takes four atoms and looks down the middle bond, `j`–`k`. The two cross products are the normals of the planes `i`–`j`–`k` and `j`–`k`–`l`, and the angle between those planes is the dihedral. Using `arctan2` instead of `arccos` gives the angle its **sign**, from −180° to +180°, so +60° and −60° (the two *gauche* forms of butane) come out different.
+
 ```{literalinclude} ../psi4_helpers.py
 :lang: python
 :start-at: def bond_length(
-:end-before: def plot_history(
+:end-before: def history_to_xyz(
 ```
 
-## 3. Plotting an Optimization and Searching Output
+## 3. Optimization Histories and Searching Output
 
-`plot_history()` takes the `history` dictionary returned by `psi4.optimize(..., return_history=True)` and plots the energy of each step relative to the final one, in kJ/mol, in the house style of the book. `search_file()` prints every line of a text file that contains a word, with its line number. It is the quickest way to find a result in a long *Psi4* output file.
+`plot_history()` takes the `history` dictionary returned by `psi4.optimize(..., return_history=True)` and plots the energy of each step relative to the final one, in kJ/mol, in the house style of the book. `history_to_xyz()` turns the same `history` into a multi-frame $xyz$ string, one frame per step, so `show_frames()` can replay the optimization. The coordinates in `history` are in bohr, so each frame is converted to ångström. `search_file()` prints every line of a text file that contains a word, with its line number. It is the quickest way to find a result in a long *Psi4* output file.
 
 ```{literalinclude} ../psi4_helpers.py
 :lang: python
-:start-at: def plot_history(
+:start-at: def history_to_xyz(
+:end-before: def new_output(
 ```
 
 ## 4. Two Ways to Draw: the `INTERACTIVE` Switch
@@ -178,12 +189,10 @@ Two helpers draw something that moves.
 
 `show_frames()` takes a **multi-frame** $xyz$ string: several structures, one after another, each starting with its number of atoms and a comment line. The interactive version plays them as an animation. The static version picks `nshow` frames, evenly spaced from first to last, and draws them in a row.
 
-`show_mode()` takes a molecule and the **displacement vectors** of one normal mode (how far, and in which direction, each atom moves). *py3Dmol* can animate a vibration directly from these vectors. The static version draws them as arrows, scaled so the longest arrow is 0.6 Å.
-
 ```{literalinclude} ../psi4_helpers.py
 :lang: python
 :start-at: def show_frames(
-:end-before: def bond_length(
+:end-before: def _kabsch(
 ```
 
 `show_frames()` uses one more small tool, `_xyz_frames()`, to split the multi-frame string into separate structures.
@@ -192,6 +201,32 @@ Two helpers draw something that moves.
 :lang: python
 :start-at: def _molecule_atoms(
 :end-before: def read_cube(
+```
+
+### Scans with a scrubber bar
+
+A scan or an IRC is a series of structures, and it is easier to follow with a slider you can drag than with a looping animation. Two helpers do this.
+
+`scan_to_xyz()` collects the structures (*Psi4* molecules, or $xyz$ strings) into one multi-frame string, with a label such as `"D = 60°"` on each frame. *Psi4* may turn each structure to its own standard orientation, which makes the animation jump. So `scan_to_xyz()` **superimposes** every frame on the first one, using the **Kabsch algorithm** (`_kabsch()`). This finds the rotation that brings one set of points as close as possible to another. `align=` picks which atoms to line up, numbered from 1; for butadiene, the four carbons keep the backbone still while the end group turns. `align=False` turns the alignment off.
+
+`show_scan()` draws the frames in a *py3Dmol* viewer, with a Play button and a slider labelled with each frame's comment line. The controls are written in plain *JavaScript*, so they also work in the web version of this book and on *Colab*, where no *Python* is running. With `interactive=False`, it falls back to the static strip from `show_frames()`.
+
+```{literalinclude} ../psi4_helpers.py
+:lang: python
+:start-at: def _kabsch(
+:end-before: def show_mode(
+```
+
+### Vibrations
+
+`show_mode()` takes a molecule and the **displacement vectors** of one normal mode (how far, and in which direction, each atom moves). *py3Dmol* can animate a vibration directly from these vectors. The static version draws them as arrows, scaled so the longest arrow is 0.6 Å.
+
+`show_vibration()` saves a step. It takes the wavefunction from `psi4.frequency(..., return_wfn=True)`, skips the translations and rotations, and passes the displacement vectors of vibration number `mode` to `show_mode()`. At a transition state, `mode=0` is the imaginary frequency: the motion that carries the structure over the barrier.
+
+```{literalinclude} ../psi4_helpers.py
+:lang: python
+:start-at: def show_mode(
+:end-before: def bond_length(
 ```
 
 ## 10. Changing a Picture
@@ -206,8 +241,11 @@ All the static drawing helpers accept these keyword arguments.
 | `isoval` | 0.05 (orbitals), 0.001 (density) | Value at which the surface is drawn | `show_orbital(s)`, `show_density` |
 | `transparency` | set by each helper | 0 = solid, 1 = invisible; the notebooks use 0.75 (0.4 for the ESP map) | `show_orbital(s)`, `show_density` |
 | `esp_range` | 0.05 | Potential (hartree/e) at the ends of the colour scale | `show_density` |
-| `nshow` | 5 | Number of frames drawn | `show_frames` |
+| `nshow` | 5 | Number of frames in the static strip | `show_frames`, `show_scan` |
+| `interval` | 500 (`show_frames`), 300 (`show_scan`) | Milliseconds per frame | `show_frames`, `show_scan` |
+| `start` | 0 | Frame shown first (counting from 0) | `show_scan` |
 | `amplitude` | 1.0 | Arrow length (static) or size of the motion (animated) | `show_mode` |
+| `both_ways` | `True` | Show the motion on both sides of the starting structure | `show_mode`, `show_vibration` |
 
 *Psi4* places a small molecule in a standard orientation that follows its symmetry. Water lies in the $yz$-plane with its $C_2$ axis along $z$, so `elev=0, azim=0` looks straight at the molecular plane and `elev=0, azim=90` looks along the plane, edge-on. The edge-on view is the one that shows out-of-plane lone pairs.
 
@@ -220,6 +258,19 @@ ph.show_orbitals(lmo_paths, mol=water, interactive=INTERACTIVE,
 - In the *Molecular Orbitals* notebook, draw the Boys orbitals with `elev=0, azim=90` and then `azim=0`. In which view are the two lone pairs easiest to tell apart?
 - Draw the $1b_1$ orbital with `isoval=0.02` and `isoval=0.1`. How much does the apparent size of the orbital depend on this choice?
 - In the *Surfaces* notebook, change `esp_range` from 0.05 to 0.02. What happens to the colours?
+```
+
+## 11. Running and Reading *Psi4* Jobs
+
+Three helpers have nothing to do with pictures. They make longer workflows behave.
+
+- `new_output()` starts a new output file. `psi4.set_output_file()` alone leaves the log file of the previous job attached, so every later job writes into the old logs as well. `new_output()` closes those first. Use it whenever one notebook runs several jobs into separate files.
+- `c1_copy()` makes a new molecule with the same atoms, charge and multiplicity, but with `symmetry c1`, `no_reorient` and `no_com`. Use it when the next job must start from exactly this geometry, in this orientation and with no symmetry, for example an IRC started from an optimized transition state.
+- `read_irc()` reads the trajectory file that optking writes during an IRC. It returns a list of frames, each a dictionary with the step number (`"Step"`), the energy in hartree (`"Energy"`), the coordinates in ångström (`"xyz"`) and the frame as $xyz$ text (`"text"`), ready for `show_frames()` or `show_scan()`.
+
+```{literalinclude} ../psi4_helpers.py
+:lang: python
+:start-at: def new_output(
 ```
 
 ## The Whole File
@@ -237,3 +288,4 @@ ph.show_orbitals(lmo_paths, mol=water, interactive=INTERACTIVE,
 - A cube file holds a function on a 3D grid. An isosurface, found by **marching cubes**, is the surface where that function has one chosen value.
 - Orbitals are drawn as two isosurfaces, $\pm$`isoval`; the ESP is drawn by colouring the density surface.
 - `elev`, `azim`, `zoom`, `isoval` and `transparency` change how a picture looks.
+- `dihedral()` measures torsions, `scan_to_xyz()` and `show_scan()` step through a scan, and `new_output()`, `c1_copy()` and `read_irc()` help run and read multi-step jobs.
