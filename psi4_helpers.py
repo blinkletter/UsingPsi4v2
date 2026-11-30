@@ -570,3 +570,75 @@ def read_irc(filename):
                        "text": text, "xyz": xyz})
         i += 2 + natom
     return frames
+
+
+### new functions. Need comments from Claude
+
+# a function to collect the zmatrix variables into a dictionary using the text zmatrix in the mol object.
+def zmat_variables(mol):
+    """Return the Z-matrix variables of mol as a {name: value} dictionary."""
+    text = mol.create_psi4_string_from_molecule()
+    variables = text.split("\n\n", 1)[1]     # the variable are separated by a blank line. We will split the text block here and use the second part (position [1])
+    zvars = {}
+    for line in variables.strip().splitlines():
+        name, value = line.split("=")
+        zvars[name.strip()] = float(value)
+    return zvars
+
+# a function to extract data from the psi4 variables and the mol object and return a dictionary of results after an optimization calculation
+def get_results_opt(mol, wfn, hist):
+    # get results. We will put them in a list; one set of results for each calculation.
+    E = hist["energy"][-1]      # final energy of optimization
+    steps = len(hist["energy"]) # record how many steps were taken to reach the optimized structure
+    
+    # extract orbital energies from wfn
+    eps = wfn.epsilon_a_subset("AO", "ALL").np  # get list of all orbital energies without grouping them by symmetry
+    homo = eps[wfn.nalpha() - 1]                # wfn.nalpha() returns number of 'alpha' electrons. Will be same a number of filled orbitals. had to subtract 1 because python started the list from position zero. So position 14 is the 15th MO.
+    lumo = eps[wfn.nalpha()]
+
+    # collect symmetry
+    point_group = mol.get_full_point_group()
+    sym = mol.schoenflies_symbol()   # get symmetry point group used by calculation
+
+    # get zmatrix text string from resulting mol object
+    z = mol.create_psi4_string_from_molecule()
+    xyz = mol.save_string_xyz_file()
+
+    # extract structural information from the z-matrix
+    variables = zmat_variables(mol)  # returns a dictionary of all zmat variables
+
+    # add to `results` list to create data object with all the results
+    results = {
+        "E": E,
+        "steps": steps,
+        "E_homo": homo,
+        "E_lumo": lumo,
+        "sym": sym,
+        "PG": point_group,
+        "xyz": xyz,
+        "Z": z,
+        "var": variables
+    }
+
+    return(results)
+
+
+
+
+
+# a function to print selected data from the result dictionary
+def print_results(results):
+    print(f"Energy = {results["E"]:.10f} Hartee")
+    print(f"steps: {int(results["steps"])}")
+    print(f"Symmetry point group: {results["PG"]}")
+    print()
+    print("Z-matrix variables")
+    print(results["Z"].split("\n\n")[1])
+
+
+def reset_psi4():
+    psi4.core.clean()
+    psi4.core.clean_options()
+    psi4.core.clean_variables()
+    psi4.core.clean_timers()
+
