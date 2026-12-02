@@ -1,0 +1,25 @@
+{
+  "E": -154.8644092931879,
+  "steps": 3,
+  "E_homo": -0.3204206990241557,
+  "E_lumo": 0.12664753590115035,
+  "sym": "c2",
+  "PG": "C2",
+  "xyz": "10\n\n C    1.740146975885    0.604926491356   -0.000096884633\n C    0.412620380785    0.604926464260    0.000132758961\n C   -0.412620380785   -0.604926464260    0.000132758961\n C   -1.740146975885   -0.604926491356   -0.000096884633\n H    2.307153918358   -0.308082902061   -0.000197737808\n H    2.305193292959    1.516541277509   -0.000329824140\n H   -0.118135501451    1.541690270531    0.000100412462\n H    0.118135501451   -1.541690270531    0.000100412462\n H   -2.307153918358    0.308082902061   -0.000197737808\n H   -2.305193292959   -1.516541277509   -0.000329824140\n",
+  "Z": "    units Angstrom\n    0 1\n    --\n    0 1\n    C           \n    C                 1     rCCterm\n    C                 2     rCCcent      1        aCCC\n    C                 3     rCCterm      2        aCCC      1           D\n    H                 1   rCHtermen      2    aHCCendo      3   tHCCCendo\n    H                 1   rCHtermex      5    aHCHterm      2       tHCHC\n    H                 2     rCHcent      1    aHCCcent      3   tHCCCcent\n    H                 3     rCHcent      4    aHCCcent      2   tHCCCcent\n    H                 4   rCHtermen      3    aHCCendo      2   tHCCCendo\n    H                 4   rCHtermex      9    aHCHterm      3       tHCHC\n\n    D         = -179.9760049779\n    aCCC      =  124.2979014409\n    aHCCcent  =  119.5352179670\n    aHCCendo  =  121.8415532796\n    aHCHterm  =  116.3665616746\n    rCCcent   =    1.4645021076\n    rCCterm   =    1.3275266150\n    rCHcent   =    1.0766746195\n    rCHtermen =    1.0747478939\n    rCHtermex =    1.0725292131\n    tHCCCcent = -179.9856453979\n    tHCCCendo =   -0.0065867862\n    tHCHC     = -179.9917743619\n\n",
+  "var": {
+    "D": -179.9760049779,
+    "aCCC": 124.2979014409,
+    "aHCCcent": 119.535217967,
+    "aHCCendo": 121.8415532796,
+    "aHCHterm": 116.3665616746,
+    "rCCcent": 1.4645021076,
+    "rCCterm": 1.327526615,
+    "rCHcent": 1.0766746195,
+    "rCHtermen": 1.0747478939,
+    "rCHtermex": 1.0725292131,
+    "tHCCCcent": -179.9856453979,
+    "tHCCCendo": -0.0065867862,
+    "tHCHC": -179.9917743619
+  }
+}
